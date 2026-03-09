@@ -1,0 +1,376 @@
+import { useState, useEffect, useCallback } from "react";
+
+const CATEGORIES = [
+  {
+    id: "health", label: "Health", icon: "⚡", color: "#00ff87", dark: "#001f0e",
+    tasks: [
+      { id: "gym",        label: "Gym session",              freq: "6x/week", detail: "Compound lifts: squat, deadlift, bench, OHP. Progressive overload every week." },
+      { id: "calories",   label: "4,000 calories hit",       freq: "daily",   detail: "Track in MyFitnessPal. Prioritise whole foods — rice, oats, eggs, meat, milk, nuts." },
+      { id: "protein",    label: "100g+ protein",            freq: "daily",   detail: "Chicken, eggs, beef, Greek yogurt, protein shake if needed. Spread across meals." },
+      { id: "nosweets",   label: "Zero sweets/chocolate",    freq: "daily",   detail: "Replace with fruit. Every refusal is a vote for the person you're becoming." },
+      { id: "washface",   label: "Wash face AM + PM",        freq: "daily",   detail: "AM: gentle cleanser. PM: cleanser + moisturiser. Consistency beats expensive products." },
+      { id: "teeth",      label: "Brush teeth AM + PM",      freq: "daily",   detail: "2 minutes minimum. Floss at night. Non-negotiable." },
+      { id: "shower",     label: "Daily shower",             freq: "daily",   detail: "Cold finish (30–60s) boosts alertness and mood. Builds mental toughness." },
+      { id: "sleep",      label: "9 hours sleep",            freq: "daily",   detail: "Same bedtime every night. No screens 30 min before bed. 70% of daily T is released during sleep." },
+      { id: "vitamind",   label: "Vitamin D3 (4,000 IU)",    freq: "daily",   detail: "Take with a fatty meal for absorption. Add K2 (100mcg) alongside for best results." },
+    ],
+  },
+  {
+    id: "testosterone", label: "Testosterone", icon: "🔥", color: "#ff6b35", dark: "#1f0a00",
+    tasks: [
+      { id: "ashwa",      label: "Ashwagandha (600mg)",      freq: "daily",   detail: "Take with dinner. KSM-66 or Sensoril extract. Reduces cortisol, raises T over weeks." },
+      { id: "zinc",       label: "Zinc (30mg)",              freq: "daily",   detail: "Take with food. Critical for testosterone synthesis. Don't take alongside iron." },
+      { id: "magnesium",  label: "Magnesium (400mg)",        freq: "daily",   detail: "Take before bed. Improves sleep quality AND raises free testosterone." },
+      { id: "creatine",   label: "Creatine (5g)",            freq: "daily",   detail: "Plain monohydrate, any time of day. Increases DHT and training output." },
+      { id: "sunlight",   label: "Morning sunlight (15min)", freq: "daily",   detail: "Regulates cortisol rhythm, boosts Vitamin D, improves sleep. Free and powerful." },
+      { id: "coldshower", label: "Cold shower finish",       freq: "daily",   detail: "30–60s cold at the end of your shower. Raises luteinizing hormone (T precursor)." },
+      { id: "nofap",      label: "No pornography",           freq: "daily",   detail: "Reduces dopamine desensitisation. Improves drive, motivation, and social confidence." },
+      { id: "posture",    label: "Posture checks",           freq: "daily",   detail: "Stand tall throughout the day. High posture raises testosterone, lowers cortisol." },
+    ],
+  },
+  {
+    id: "looks", label: "Looks", icon: "👑", color: "#f0c040", dark: "#1a1200",
+    tasks: [
+      { id: "haircare",      label: "Hair care routine",        freq: "daily",   detail: "Brush/style daily. Quality shampoo 2–3x/week. Condition every wash." },
+      { id: "facialmassage", label: "Facial massage (5 min)",   freq: "daily",   detail: "Use knuckles or gua sha. Improves jawline definition, reduces puffiness. Do at night." },
+      { id: "moisturise",    label: "Moisturise face AM + PM",  freq: "daily",   detail: "SPF 30+ in the morning. Simple hydrating moisturiser at night." },
+      { id: "outfit",        label: "Plan outfit night before", freq: "daily",   detail: "Eliminates decision fatigue. You look more intentional when you plan ahead." },
+      { id: "nails",         label: "Trim nails",               freq: "weekly",  detail: "Clean, short nails. Small detail, big impression on others." },
+      { id: "haircut",       label: "Get haircut",              freq: "monthly", detail: "Every 3–4 weeks. Find a style that suits your face shape and maintain it." },
+      { id: "clothes",       label: "Buy wardrobe basics",      freq: "once",    detail: "Fitted jeans, plain tees (white/black/grey), quality jacket, clean trainers. Fit > brand." },
+    ],
+  },
+  {
+    id: "university", label: "University", icon: "📚", color: "#7eb8f7", dark: "#00101f",
+    tasks: [
+      { id: "study",     label: "2 hours focused study",      freq: "daily",  detail: "Pomodoro: 25 min work, 5 min break. No phone. Same time every day — habit stacks." },
+      { id: "plancheck", label: "Review + update study plan", freq: "daily",  detail: "10 min each morning checking what needs doing. Use Notion or a physical planner." },
+      { id: "recall",    label: "Active recall revision",     freq: "daily",  detail: "Flashcards (Anki), practice questions, writing from memory. Passive reading doesn't work." },
+      { id: "deadlines", label: "Check upcoming deadlines",   freq: "weekly", detail: "Every Sunday: review deadlines and block time in advance. No last-minute panic." },
+      { id: "attend",    label: "Attend all lectures",        freq: "weekly", detail: "Presence = engagement. If you're there, be fully in." },
+    ],
+  },
+  {
+    id: "money", label: "Money", icon: "💰", color: "#a8ff78", dark: "#091500",
+    tasks: [
+      { id: "research", label: "Research 1 business idea",    freq: "daily",   detail: "Best for 19yr olds: freelancing, content creation, reselling, tutoring, dropshipping." },
+      { id: "bizwork",  label: "2 hours on business",         freq: "daily",   detail: "Even just learning — YouTube, courses, Reddit. Consistent input compounds fast." },
+      { id: "bizplan",  label: "Refine business plan",        freq: "weekly",  detail: "Market, offer, target customer, acquisition, revenue model. One page is enough to start." },
+      { id: "budget",   label: "Track weekly spending",       freq: "weekly",  detail: "Know exactly what you spend. Cut anything not building you or bringing real joy." },
+      { id: "network",  label: "Connect with 1 person",       freq: "weekly",  detail: "Twitter/X, LinkedIn, Reddit, Discord. Your network is your net worth at this stage." },
+      { id: "savegoal", label: "Hit monthly savings target",  freq: "monthly", detail: "Even £50–£100/month builds the habit and gives you capital to invest later." },
+    ],
+  },
+  {
+    id: "lifestyle", label: "Lifestyle", icon: "🏠", color: "#d4a5ff", dark: "#100020",
+    tasks: [
+      { id: "room",      label: "Clean/tidy room",           freq: "daily",  detail: "10-minute reset every evening. Your environment directly shapes your mindset." },
+      { id: "family",    label: "Text family",               freq: "daily",  detail: "One message. Relationships need consistency, not intensity." },
+      { id: "screen",    label: "≤5 hours screen time",      freq: "daily",  detail: "Check phone screen time daily. Social media and YouTube are the biggest culprits." },
+      { id: "smoking",   label: "Limit/reduce smoking",      freq: "daily",  detail: "Set a daily limit. Reduce by 1 cigarette per week. Nicotine crushes testosterone." },
+      { id: "outside",   label: "Get outside",               freq: "daily",  detail: "Walk, park, anything. Natural light + movement = better mood and lower cortisol." },
+      { id: "gratitude", label: "3 things grateful for",     freq: "daily",  detail: "30 seconds before bed. Rewires your brain toward positive expectation over time." },
+      { id: "laundry",   label: "Wash clothes",              freq: "weekly", detail: "Sunday laundry day. Fresh clothes = feeling put-together without effort." },
+    ],
+  },
+];
+
+const FREQ_COLOR = { daily: "#e0e0e0", "6x/week": "#ffd700", weekly: "#ffd700", monthly: "#ff8c69", once: "#cc99ff" };
+const FREQ_LABEL = { daily: "DAILY", "6x/week": "6×/WK", weekly: "WEEKLY", monthly: "MONTHLY", once: "ONE-TIME" };
+
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function weekStr() {
+  const d = new Date(); const day = d.getDay() || 7;
+  d.setDate(d.getDate() - day + 1); return `w-${d.toISOString().slice(0, 10)}`;
+}
+function monthStr() { return `m-${new Date().toISOString().slice(0, 7)}`; }
+function periodKey(freq) {
+  if (freq === "daily") return todayStr();
+  if (freq === "6x/week" || freq === "weekly") return weekStr();
+  if (freq === "monthly") return monthStr();
+  return "once";
+}
+
+function loadStorage() {
+  try { return JSON.parse(localStorage.getItem("cp_v3") || "{}"); } catch { return {}; }
+}
+function saveStorage(data) {
+  try { localStorage.setItem("cp_v3", JSON.stringify(data)); } catch {}
+}
+
+function calcStreak(storage) {
+  const dailyIds = CATEGORIES.flatMap(c => c.tasks.filter(t => t.freq === "daily").map(t => t.id));
+  let streak = 0;
+  const d = new Date();
+  for (let i = 0; i < 365; i++) {
+    const key = d.toISOString().slice(0, 10);
+    if (dailyIds.every(id => storage[`${key}-${id}`])) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+
+function TaskRow({ task, cat, checked, onToggle, expanded, onExpand, flash }) {
+  return (
+    <div style={{ marginBottom: 2 }}>
+      <div onClick={onExpand} style={{
+        display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
+        background: checked ? cat.dark : "#0d0d10",
+        border: `1px solid ${checked ? cat.color + "55" : "#181820"}`,
+        cursor: "pointer", transition: "all 0.25s", borderRadius: 3,
+        transform: flash ? "scale(1.015)" : "scale(1)",
+      }}>
+        <div onClick={e => { e.stopPropagation(); onToggle(); }} style={{
+          width: 20, height: 20, flexShrink: 0, borderRadius: 3, cursor: "pointer",
+          border: `2px solid ${checked ? cat.color : "#2a2a35"}`,
+          background: checked ? cat.color : "transparent",
+          display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s",
+        }}>
+          {checked && <span style={{ fontSize: 11, color: "#000", fontWeight: 900 }}>✓</span>}
+        </div>
+        <span style={{
+          flex: 1, fontSize: 12, letterSpacing: 0.5,
+          color: checked ? "#444" : "#ccc",
+          textDecoration: checked ? "line-through" : "none", transition: "all 0.2s",
+        }}>{task.label}</span>
+        <span style={{ fontSize: 7, letterSpacing: 2, color: FREQ_COLOR[task.freq], opacity: 0.65, minWidth: 52, textAlign: "right" }}>
+          {FREQ_LABEL[task.freq]}
+        </span>
+        <span style={{ fontSize: 8, color: "#2a2a35", transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.2s", marginLeft: 2 }}>▼</span>
+      </div>
+      {expanded && (
+        <div style={{
+          padding: "10px 14px 12px 46px", background: cat.dark,
+          borderLeft: `2px solid ${cat.color}`, fontSize: 11, color: "#777",
+          lineHeight: 1.8, borderRadius: "0 0 3px 3px",
+        }}>{task.detail}</div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  const [storage, setStorage] = useState(loadStorage);
+  const [tab, setTab] = useState("today");
+  const [activeCat, setActiveCat] = useState("health");
+  const [expanded, setExpanded] = useState(null);
+  const [flash, setFlash] = useState(null);
+  const [statsOpen, setStatsOpen] = useState(false);
+
+  useEffect(() => { saveStorage(storage); }, [storage]);
+
+  const toggle = useCallback((id, freq) => {
+    const key = `${periodKey(freq)}-${id}`;
+    setStorage(p => ({ ...p, [key]: !p[key] }));
+    setFlash(id); setTimeout(() => setFlash(null), 500);
+  }, []);
+
+  const isChecked = (id, freq) => !!storage[`${periodKey(freq)}-${id}`];
+
+  const dailyTasks = CATEGORIES.flatMap(c => c.tasks.filter(t => t.freq === "daily"));
+  const todayDone = dailyTasks.filter(t => isChecked(t.id, "daily")).length;
+  const todayPct = Math.round((todayDone / dailyTasks.length) * 100);
+  const streak = calcStreak(storage);
+  const totalChecks = Object.values(storage).filter(Boolean).length;
+  const cat = CATEGORIES.find(c => c.id === activeCat);
+
+  return (
+    <div style={{
+      minHeight: "100vh", background: "#07070a",
+      fontFamily: "'Courier New', monospace", color: "#ddd",
+      display: "flex", flexDirection: "column", maxWidth: 700, margin: "0 auto",
+    }}>
+
+      {/* HEADER */}
+      <header style={{
+        padding: "18px 18px 0", background: "#07070a",
+        position: "sticky", top: 0, zIndex: 100, borderBottom: "1px solid #141418",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+          <div>
+            <div style={{ fontSize: 8, letterSpacing: 5, color: "#333", marginBottom: 2 }}>CONSISTENCY SYSTEM</div>
+            <div style={{ fontSize: 21, fontWeight: 900, color: "#fff", fontFamily: "Georgia, serif", letterSpacing: 1 }}>THE PLAN</div>
+          </div>
+
+          {/* Stats bar */}
+          <div onClick={() => setStatsOpen(s => !s)} style={{
+            display: "flex", gap: 14, cursor: "pointer",
+            background: "#0f0f14", border: "1px solid #1e1e25", padding: "8px 14px", borderRadius: 5,
+          }}>
+            {[
+              { val: streak, label: "STREAK", color: "#ff6b35" },
+              { val: `${todayPct}%`, label: "TODAY", color: "#00ff87" },
+              { val: totalChecks, label: "TOTAL", color: "#7eb8f7" },
+            ].map((s, i) => (
+              <div key={i} style={{ textAlign: "center" }}>
+                <div style={{ fontSize: 17, fontWeight: 900, color: s.color, lineHeight: 1 }}>{s.val}</div>
+                <div style={{ fontSize: 7, letterSpacing: 2, color: "#333", marginTop: 3 }}>{s.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Stats breakdown */}
+        {statsOpen && (
+          <div style={{
+            background: "#0c0c10", border: "1px solid #1a1a22", borderRadius: 5,
+            padding: 14, marginBottom: 14,
+            display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10,
+          }}>
+            {CATEGORIES.map(c => {
+              const done = c.tasks.filter(t => isChecked(t.id, t.freq)).length;
+              const pct = Math.round((done / c.tasks.length) * 100);
+              return (
+                <div key={c.id} style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: 15 }}>{c.icon}</div>
+                  <div style={{ fontSize: 13, fontWeight: 900, color: c.color }}>{pct}%</div>
+                  <div style={{ fontSize: 7, letterSpacing: 1, color: "#333" }}>{c.label.toUpperCase()}</div>
+                  <div style={{ height: 2, background: "#1a1a22", borderRadius: 1, marginTop: 5, overflow: "hidden" }}>
+                    <div style={{ width: `${pct}%`, height: "100%", background: c.color, transition: "width 0.5s" }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div style={{ display: "flex" }}>
+          {[["today", "TODAY"], ["all", "ALL TASKS"]].map(([key, label]) => (
+            <button key={key} onClick={() => setTab(key)} style={{
+              flex: 1, padding: "10px 0", background: "transparent", border: "none",
+              borderBottom: `2px solid ${tab === key ? "#fff" : "transparent"}`,
+              color: tab === key ? "#fff" : "#444", cursor: "pointer",
+              fontSize: 9, letterSpacing: 3, fontFamily: "inherit", fontWeight: 700, transition: "all 0.2s",
+            }}>{label}</button>
+          ))}
+        </div>
+      </header>
+
+      {/* TODAY TAB */}
+      {tab === "today" && (
+        <div style={{ flex: 1, padding: "16px 16px 32px" }}>
+          {/* Day bar */}
+          <div style={{
+            background: "#0c0c10", border: "1px solid #181820",
+            padding: "13px 15px", borderRadius: 5, marginBottom: 18,
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 7 }}>
+              <span style={{ fontSize: 8, letterSpacing: 3, color: "#444" }}>
+                {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase()}
+              </span>
+              <span style={{ fontSize: 8, letterSpacing: 2, color: "#00ff87" }}>{todayDone}/{dailyTasks.length}</span>
+            </div>
+            <div style={{ height: 4, background: "#181820", borderRadius: 2, overflow: "hidden" }}>
+              <div style={{
+                width: `${todayPct}%`, height: "100%",
+                background: "linear-gradient(90deg,#00ff87,#7eb8f7)",
+                transition: "width 0.5s", borderRadius: 2,
+              }} />
+            </div>
+            {todayPct === 100 && (
+              <div style={{ textAlign: "center", marginTop: 10, fontSize: 11, letterSpacing: 3, color: "#00ff87" }}>
+                🏆 PERFECT DAY — KEEP THE STREAK ALIVE
+              </div>
+            )}
+          </div>
+
+          {CATEGORIES.map(c => {
+            const daily = c.tasks.filter(t => t.freq === "daily");
+            return (
+              <div key={c.id} style={{ marginBottom: 22 }}>
+                <div style={{ fontSize: 8, letterSpacing: 4, color: c.color, marginBottom: 8, display: "flex", alignItems: "center", gap: 7 }}>
+                  <span>{c.icon}</span>{c.label.toUpperCase()}
+                  <span style={{ color: "#333", marginLeft: "auto" }}>
+                    {daily.filter(t => isChecked(t.id, "daily")).length}/{daily.length}
+                  </span>
+                </div>
+                {daily.map(task => (
+                  <TaskRow key={task.id} task={task} cat={c}
+                    checked={isChecked(task.id, task.freq)}
+                    onToggle={() => toggle(task.id, task.freq)}
+                    expanded={expanded === task.id}
+                    onExpand={() => setExpanded(expanded === task.id ? null : task.id)}
+                    flash={flash === task.id}
+                  />
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ALL TASKS TAB */}
+      {tab === "all" && (
+        <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+          {/* Category selector */}
+          <div style={{
+            display: "flex", overflowX: "auto", borderBottom: "1px solid #141418",
+            background: "#080810", padding: "0 8px", gap: 0,
+          }}>
+            {CATEGORIES.map(c => (
+              <button key={c.id} onClick={() => { setActiveCat(c.id); setExpanded(null); }} style={{
+                padding: "11px 13px", background: "transparent", border: "none",
+                borderBottom: `2px solid ${activeCat === c.id ? c.color : "transparent"}`,
+                color: activeCat === c.id ? c.color : "#444",
+                cursor: "pointer", fontSize: 8, letterSpacing: 2,
+                fontFamily: "inherit", fontWeight: 700, whiteSpace: "nowrap", transition: "all 0.2s",
+              }}>
+                {c.icon} {c.label.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ padding: "16px 16px 32px" }}>
+            {/* Cat header */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 18 }}>
+              <div>
+                <div style={{ fontSize: 26, marginBottom: 4 }}>{cat.icon}</div>
+                <div style={{ fontSize: 17, fontWeight: 900, color: cat.color, letterSpacing: 2 }}>{cat.label.toUpperCase()}</div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: 22, fontWeight: 900, color: cat.color }}>
+                  {cat.tasks.filter(t => isChecked(t.id, t.freq)).length}/{cat.tasks.length}
+                </div>
+                <div style={{ fontSize: 7, letterSpacing: 3, color: "#333" }}>COMPLETED</div>
+                <div style={{ height: 2, width: 80, background: "#181820", borderRadius: 1, marginTop: 6, overflow: "hidden" }}>
+                  <div style={{
+                    width: `${(cat.tasks.filter(t => isChecked(t.id, t.freq)).length / cat.tasks.length) * 100}%`,
+                    height: "100%", background: cat.color, transition: "width 0.5s",
+                  }} />
+                </div>
+              </div>
+            </div>
+
+            {cat.tasks.map(task => (
+              <TaskRow key={task.id} task={task} cat={cat}
+                checked={isChecked(task.id, task.freq)}
+                onToggle={() => toggle(task.id, task.freq)}
+                expanded={expanded === task.id}
+                onExpand={() => setExpanded(expanded === task.id ? null : task.id)}
+                flash={flash === task.id}
+              />
+            ))}
+
+            {/* Legend */}
+            <div style={{
+              marginTop: 22, padding: "11px 14px", background: "#0a0a0e",
+              border: "1px solid #141418", display: "flex", gap: 18, flexWrap: "wrap", borderRadius: 3,
+            }}>
+              {Object.entries(FREQ_LABEL).map(([k, v]) => (
+                <div key={k} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <div style={{ width: 6, height: 6, background: FREQ_COLOR[k], borderRadius: 1 }} />
+                  <span style={{ fontSize: 7, letterSpacing: 2, color: "#444" }}>{v}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div style={{ padding: "12px 20px", borderTop: "1px solid #111", fontSize: 7, letterSpacing: 3, color: "#1e1e1e", textAlign: "center" }}>
+        DISCIPLINE IS CHOOSING WHAT YOU WANT MOST OVER WHAT YOU WANT NOW
+      </div>
+    </div>
+  );
+}
